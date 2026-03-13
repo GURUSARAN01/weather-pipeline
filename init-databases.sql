@@ -1,0 +1,4 @@
+CREATE DATABASE airflow;
+CREATE USER airflow WITH PASSWORD 'password';
+GRANT ALL PRIVILEGES ON DATABASE airflow TO airflow;
+GRANT ALL PRIVILEGES ON DATABASE weather_db TO airflow;
