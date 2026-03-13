@@ -1,41 +1,36 @@
 from datetime import datetime, timedelta
 from airflow import DAG
 from airflow.operators.python import PythonOperator
-import sys
-import os
 
-# INLINE your pipeline function (no external imports needed)
 def run_weather_pipeline():
-    """Your exact pipeline logic - inline version"""
     import requests
     import pandas as pd
-    from sqlalchemy import create_engine
     
-    # Your API key (replace with yours)
-    API_KEY = "your_openweather_key_here"
+    # OPEN-METEO (FREE, no key needed)
+    url = "https://api.open-meteo.com/v1/forecast?latitude=48.7758&longitude=9.1829&current_weather=true&hourly=relative_humidity_2m&timezone=Europe%2FBerlin"
     
-    # Fetch Stuttgart weather
-    url = f"http://api.openweathermap.org/data/2.5/weather?q=Stuttgart,DE&appid={API_KEY}&units=metric"
     response = requests.get(url).json()
     
-    # Extract data
+    # Error check
+    if 'error' in response:
+        raise ValueError(f"API Error: {response['reason']}")
+    
+    current = response['current_weather']
     data = {
         'timestamp': pd.Timestamp.now(),
-        'temp': response['main']['temp'],
-        'humidity': response['main']['humidity'],
-        'description': response['weather'][0]['description']
+        'temp': current['temperature'],
+        'humidity': response['hourly']['relative_humidity_2m'][0],
+        'description': 'clear'  # Simplified
     }
     
-    # Save to CSV
+    # AIRFLOW DOCKER PATH
     df = pd.DataFrame([data])
-    df.to_csv('data/stuttgart_weather.csv', index=False)
-    print(f"Weather saved: {data}")
+    df.to_csv('/opt/airflow/stuttgart_weather.csv', index=False)
+    print(f"SUCCESS: {data}")
 
 default_args = {
     'owner': 'gurusaran',
-    'depends_on_past': False,
     'start_date': datetime(2026, 3, 13),
-    'email_on_failure': False,
     'retries': 1,
     'retry_delay': timedelta(minutes=5),
 }
@@ -43,13 +38,12 @@ default_args = {
 dag = DAG(
     'stuttgart_weather_pipeline',
     default_args=default_args,
-    description='Daily Stuttgart weather pipeline',
     schedule_interval='@daily',
     catchup=False,
-    tags=['de', 'weather'],
+    tags=['de', 'weather', 'airflow'],
 )
 
-run_etl = PythonOperator(
+PythonOperator(
     task_id='run_weather_pipeline',
     python_callable=run_weather_pipeline,
     dag=dag,
