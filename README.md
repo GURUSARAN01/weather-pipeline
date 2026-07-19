@@ -16,7 +16,7 @@
 
 ## 🏃‍♂️ Quick Start (3 min)
 ```bash
-git clone https://github.com/YOUR_USERNAME/weather-pipeline
+git clone https://github.com/YOUR_USERNAME/weather-pipeline.git
 cd weather-pipeline
 docker-compose up
 # http://localhost:8080 (admin/admin)
